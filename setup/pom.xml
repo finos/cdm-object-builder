@@ -23,6 +23,8 @@
         <jackson.version>2.22.4</jackson.version>
         <plexus-utils.version>3.6.1</plexus-utils.version>
         <jsoup.version>1.23.2</jsoup.version>
+        <mwe.version>1.22.0</mwe.version>
+        <mwe2.version>2.28.0</mwe2.version>
     </properties>
 
     <dependencies>
@@ -112,6 +114,30 @@
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
                 <version>${jsoup.version}</version>
+            </dependency>
+            <!-- Transitive via rune-maven-plugin -> xtext-maven-plugin, managed at MWE 2.21.0
+                 (mwe.core 1.15.0) by xtext-dev-bom; pinned to MWE 2.28.0 to fix CVE-2026-103383
+                 (class instantiation through the MWE workflow debugger). The four move together:
+                 mwe.core 1.22.0 depends on mwe2.runtime 2.28.0. -->
+            <dependency>
+                <groupId>org.eclipse.emf</groupId>
+                <artifactId>org.eclipse.emf.mwe.core</artifactId>
+                <version>${mwe.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.emf</groupId>
+                <artifactId>org.eclipse.emf.mwe.utils</artifactId>
+                <version>${mwe.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.emf</groupId>
+                <artifactId>org.eclipse.emf.mwe2.runtime</artifactId>
+                <version>${mwe2.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.emf</groupId>
+                <artifactId>org.eclipse.emf.mwe2.lib</artifactId>
+                <version>${mwe2.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
