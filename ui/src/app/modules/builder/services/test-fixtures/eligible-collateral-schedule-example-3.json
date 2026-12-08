@@ -1,0 +1,701 @@
+{
+  "@model" : "cdm",
+  "@type" : "cdm.product.collateral.EligibleCollateralSpecification",
+  "@version" : "7.0.0",
+  "criteria" : [ {
+    "collateralCriteria" : {
+      "@type" : "cdm.product.collateral.AllCriteria",
+      "allCriteria" : [ {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.base.staticdata.asset.common.AssetType",
+          "assetType" : "Security",
+          "securityType" : "Debt"
+        }, {
+          "@type" : "cdm.base.staticdata.asset.common.AssetType",
+          "assetType" : "Security",
+          "securityType" : "Debt",
+          "debtType" : {
+            "debtEconomics" : [ {
+              "interest" : "ZeroCoupon"
+            } ]
+          }
+        } ]
+      }, {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "AT"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "BE"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "CA"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "FI"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "FR"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "DE"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "NL"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "GB"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "US"
+        } ]
+      }, {
+        "@type" : "cdm.base.staticdata.asset.common.CollateralIssuerType",
+        "issuerType" : "SovereignCentralBank"
+      }, {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.product.collateral.AssetAgencyRating",
+          "assetAgencyRating" : {
+            "creditNotation" : {
+              "agency" : "StandardAndPoors",
+              "notation" : {
+                "@data" : "A-"
+              }
+            },
+            "mismatchResolution" : "Lowest",
+            "boundary" : "Minimum"
+          }
+        }, {
+          "@type" : "cdm.product.collateral.AssetAgencyRating",
+          "assetAgencyRating" : {
+            "creditNotation" : {
+              "agency" : "Moodys",
+              "notation" : {
+                "@data" : "A3"
+              }
+            },
+            "mismatchResolution" : "Lowest",
+            "boundary" : "Minimum"
+          }
+        } ]
+      } ]
+    },
+    "treatment" : {
+      "valuationTreatment" : {
+        "marginPercentage" : 1.05
+      },
+      "concentrationLimit" : [ {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "Issuer"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 30,
+            "inclusive" : true
+          }
+        }
+      }, {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "Asset"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 20,
+            "inclusive" : true
+          }
+        }
+      } ],
+      "isIncluded" : true
+    }
+  }, {
+    "collateralCriteria" : {
+      "@type" : "cdm.product.collateral.AllCriteria",
+      "allCriteria" : [ {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/ASX 200"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/TSX 60"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX COPENHAGEN 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX HELSINKI 25"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "CAC 40"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "NIKKEI 225"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DAX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AEX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX STOCKHOLM 30"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "IBEX 35"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AUSTRIAN TRADED ATX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "FTSE 100"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DOW JONES INDUSTRIAL AVERAGE"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P 500"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "BEL 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OBX"
+        } ]
+      }, {
+        "@type" : "cdm.base.staticdata.asset.common.AssetType",
+        "assetType" : "Security",
+        "securityType" : "Equity",
+        "equityType" : {
+          "equityType" : "Ordinary"
+        }
+      } ]
+    },
+    "treatment" : {
+      "valuationTreatment" : {
+        "marginPercentage" : 1.12
+      },
+      "concentrationLimit" : [ {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "MarketCapitalisation"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 3,
+            "inclusive" : true
+          }
+        }
+      }, {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "Issuer"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 10,
+            "inclusive" : true
+          }
+        }
+      } ],
+      "isIncluded" : true
+    }
+  }, {
+    "collateralCriteria" : {
+      "@type" : "cdm.product.collateral.AllCriteria",
+      "allCriteria" : [ {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/ASX 200"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/TSX 60"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX COPENHAGEN 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX HELSINKI 25"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "CAC 40"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "NIKKEI 225"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DAX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AEX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX STOCKHOLM 30"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "IBEX 35"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AUSTRIAN TRADED ATX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "FTSE 100"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DOW JONES INDUSTRIAL AVERAGE"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P 500"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "BEL 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OBX"
+        } ]
+      }, {
+        "@type" : "cdm.base.staticdata.asset.common.AssetType",
+        "assetType" : "Security",
+        "securityType" : "Equity",
+        "equityType" : {
+          "equityType" : "DepositaryReceipt",
+          "depositaryReceipt" : "GDR"
+        }
+      }, {
+        "@type" : "cdm.base.staticdata.asset.common.AssetType",
+        "assetType" : "Security",
+        "securityType" : "Equity",
+        "equityType" : {
+          "equityType" : "DepositaryReceipt",
+          "depositaryReceipt" : "ADR"
+        }
+      }, {
+        "@type" : "cdm.base.staticdata.asset.common.AssetType",
+        "assetType" : "Security",
+        "securityType" : "Equity",
+        "equityType" : {
+          "equityType" : "DepositaryReceipt",
+          "depositaryReceipt" : "IDR"
+        }
+      } ]
+    },
+    "treatment" : {
+      "valuationTreatment" : {
+        "marginPercentage" : 1.25
+      },
+      "concentrationLimit" : [ {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "MarketCapitalisation"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 0.03,
+            "inclusive" : true
+          }
+        }
+      }, {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "Issuer"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 10,
+            "inclusive" : true
+          }
+        }
+      } ],
+      "isIncluded" : true
+    }
+  }, {
+    "collateralCriteria" : {
+      "@type" : "cdm.product.collateral.AllCriteria",
+      "allCriteria" : [ {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/ASX 200"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/TSX 60"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX COPENHAGEN 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX HELSINKI 25"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "CAC 40"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "NIKKEI 225"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DAX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AEX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX STOCKHOLM 30"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "IBEX 35"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AUSTRIAN TRADED ATX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "FTSE 100"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DOW JONES INDUSTRIAL AVERAGE"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P 500"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "BEL 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OBX"
+        } ]
+      }, {
+        "@type" : "cdm.base.staticdata.asset.common.AssetType",
+        "assetType" : "Security",
+        "securityType" : "Equity",
+        "equityType" : {
+          "equityType" : "NonConvertiblePreference"
+        }
+      } ]
+    },
+    "treatment" : {
+      "valuationTreatment" : {
+        "marginPercentage" : 1.25
+      },
+      "concentrationLimit" : [ {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "MarketCapitalisation"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 0.03,
+            "inclusive" : true
+          }
+        }
+      }, {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "Issuer"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 10,
+            "inclusive" : true
+          }
+        }
+      } ],
+      "isIncluded" : true
+    }
+  }, {
+    "collateralCriteria" : {
+      "@type" : "cdm.product.collateral.AllCriteria",
+      "allCriteria" : [ {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/ASX 200"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/TSX 60"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX COPENHAGEN 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX HELSINKI 25"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "CAC 40"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "NIKKEI 225"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DAX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AEX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX STOCKHOLM 30"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "IBEX 35"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AUSTRIAN TRADED ATX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "FTSE 100"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DOW JONES INDUSTRIAL AVERAGE"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P 500"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "BEL 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OBX"
+        } ]
+      }, {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.base.staticdata.asset.common.AssetType",
+          "assetType" : "Security",
+          "securityType" : "Debt",
+          "debtType" : {
+            "debtEconomics" : [ {
+              "redemption" : {
+                "redemptionType" : "Convertible"
+              }
+            } ]
+          }
+        }, {
+          "@type" : "cdm.base.staticdata.asset.common.AssetType",
+          "assetType" : "Security",
+          "securityType" : "Equity",
+          "equityType" : {
+            "equityType" : "ConvertiblePreference"
+          }
+        } ]
+      } ]
+    },
+    "treatment" : {
+      "valuationTreatment" : {
+        "marginPercentage" : 1.25
+      },
+      "concentrationLimit" : [ {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "MarketCapitalisation"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 0.03,
+            "inclusive" : true
+          }
+        }
+      }, {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "Issuer"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 10,
+            "inclusive" : true
+          }
+        }
+      } ],
+      "isIncluded" : true
+    }
+  }, {
+    "collateralCriteria" : {
+      "@type" : "cdm.product.collateral.AllCriteria",
+      "allCriteria" : [ {
+        "@type" : "cdm.product.collateral.AllCriteria",
+        "allCriteria" : [ {
+          "@type" : "cdm.base.staticdata.asset.common.AssetType",
+          "assetType" : "Security",
+          "securityType" : "Debt"
+        }, {
+          "@type" : "cdm.base.staticdata.asset.common.CollateralIssuerType",
+          "issuerType" : "Corporate"
+        } ]
+      }, {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/ASX 200"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P/TSX 60"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX COPENHAGEN 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX HELSINKI 25"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "CAC 40"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "NIKKEI 225"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DAX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AEX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OMX STOCKHOLM 30"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "IBEX 35"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "AUSTRIAN TRADED ATX"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "FTSE 100"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "DOW JONES INDUSTRIAL AVERAGE"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "S&P 500"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "BEL 20"
+        }, {
+          "@type" : "cdm.product.collateral.IndexType",
+          "equityIndex" : "OBX"
+        } ]
+      }, {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "AT"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "BE"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "CA"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "FI"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "FR"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "DE"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "NL"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "GB"
+        }, {
+          "@type" : "cdm.product.collateral.IssuerCountryOfOrigin",
+          "issuerCountryOfOrigin" : "US"
+        } ]
+      }, {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "cdm.product.collateral.AssetAgencyRating",
+          "assetAgencyRating" : {
+            "creditNotation" : {
+              "agency" : "StandardAndPoors",
+              "notation" : {
+                "@data" : "BBB"
+              }
+            },
+            "mismatchResolution" : "Lowest",
+            "boundary" : "Minimum"
+          }
+        }, {
+          "@type" : "cdm.product.collateral.AssetAgencyRating",
+          "assetAgencyRating" : {
+            "creditNotation" : {
+              "agency" : "Moodys",
+              "notation" : {
+                "@data" : "Baa2"
+              }
+            },
+            "mismatchResolution" : "Lowest",
+            "boundary" : "Minimum"
+          }
+        } ]
+      } ]
+    },
+    "treatment" : {
+      "valuationTreatment" : {
+        "marginPercentage" : 1.2
+      },
+      "concentrationLimit" : [ {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "MarketCapitalisation"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 3,
+            "inclusive" : true
+          }
+        }
+      }, {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "Issuer"
+        },
+        "valueLimit" : {
+          "upperBound" : {
+            "money" : {
+              "value" : 100000000,
+              "unit" : {
+                "currency" : {
+                  "@data" : "USD"
+                }
+              }
+            },
+            "inclusive" : true
+          }
+        }
+      }, {
+        "concentrationLimitCriteria" : {
+          "concentrationLimitType" : "IssueOutstandingAmount"
+        },
+        "percentageLimit" : {
+          "upperBound" : {
+            "number" : 0.1,
+            "inclusive" : true
+          }
+        }
+      } ],
+      "isIncluded" : true
+    }
+  }, {
+    "collateralCriteria" : {
+      "@type" : "cdm.product.collateral.AllCriteria",
+      "allCriteria" : [ {
+        "@type" : "cdm.base.staticdata.asset.common.AssetType",
+        "assetType" : "Cash"
+      }, {
+        "@type" : "cdm.product.collateral.AnyCriteria",
+        "anyCriteria" : [ {
+          "@type" : "CurrencyCodeEnum",
+          "@data" : "CHF"
+        }, {
+          "@type" : "CurrencyCodeEnum",
+          "@data" : "EUR"
+        }, {
+          "@type" : "CurrencyCodeEnum",
+          "@data" : "USD"
+        }, {
+          "@type" : "CurrencyCodeEnum",
+          "@data" : "JPY"
+        } ]
+      } ]
+    },
+    "treatment" : {
+      "valuationTreatment" : {
+        "marginPercentage" : 1
+      },
+      "isIncluded" : true
+    }
+  } ]
+}

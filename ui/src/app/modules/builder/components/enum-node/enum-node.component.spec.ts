@@ -79,4 +79,28 @@ describe('EnumNodeComponent', () => {
     fix.detectChanges();
     expect(cmp.values).toEqual(['RED', 'BLUE']);
   });
+
+  it('offers each enum value by the name Rune writes for it', () => {
+    const provided = mockJsonAttributeNode();
+    provided.definition.type = {
+      typeCategory: RosettaTypeCategory.EnumType,
+      name: 'AssetTypeEnum',
+      values: [{ name: 'SECURITY', displayName: 'Security' }],
+    } as any;
+    provided.value = 'Security' as any;
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      declarations: [EnumNodeComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: JSON_ATTRIBUTE_NODE_TOKEN, useValue: provided },
+      ],
+    }).compileComponents();
+
+    const fix = TestBed.createComponent(EnumNodeComponent);
+    fix.detectChanges();
+    const options = fix.nativeElement.querySelectorAll('mat-option');
+    expect([...options].map((o: any) => o.value)).toEqual(['Security']);
+  });
 });

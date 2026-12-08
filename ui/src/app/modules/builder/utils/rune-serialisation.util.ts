@@ -1,4 +1,4 @@
-import { StructuredType } from '../models/builder.model';
+import { EnumType, StructuredType } from '../models/builder.model';
 
 /**
  * Key conventions of the Rune JSON serialisation that CDM 7 emits.
@@ -60,4 +60,23 @@ export function unwrapRuneValue(value: any): any {
     return value[LEGACY_VALUE_KEY];
   }
   return value;
+}
+
+/**
+ * The builder holds an enum value as the name Rune writes for it: its
+ * `displayName` (`EUR-EURIBOR`), or its Rune name when it has none (`Security`).
+ * Rune also reads the Java constant (`SECURITY`), so this does too, checking
+ * display names first: one enum value's constant can be another's display name
+ * (CollateralEquityIndexEnum `OBX`).
+ */
+export function enumValueFromJson(type: EnumType, jsonValue: any): string {
+  const value =
+    type.values.find(v => v.displayName === jsonValue) ??
+    type.values.find(v => v.name === jsonValue);
+  if (!value) {
+    throw Error(
+      `${JSON.stringify(jsonValue)} is not a value of enum ${type.name}`
+    );
+  }
+  return value.displayName;
 }

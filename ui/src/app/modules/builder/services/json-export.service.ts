@@ -9,7 +9,7 @@ import {
   runeModelName,
   runeQualifiedTypeName,
 } from '../utils/rune-serialisation.util';
-import { isStructuredType } from '../utils/type-guards.util';
+import { isChoiceType, isStructuredType } from '../utils/type-guards.util';
 
 @Injectable({
   providedIn: 'root',
@@ -52,10 +52,7 @@ export class JsonExportService {
         isArray = true;
       }
 
-      if (
-        this.isStructuredChoiceOption(jsonAttributeNode) &&
-        jsonAttributeNode.children
-      ) {
+      if (jsonAttributeNode.definition.attributeOfChoice) {
         this.buildChoiceOptionNode(jsonObject, jsonAttributeNode);
       } else if (
         isStructuredType(jsonAttributeNode.definition.type) &&
@@ -113,39 +110,51 @@ export class JsonExportService {
   }
 
   /**
-   * A choice option the builder models as a named attribute (CollateralCriteria
-   * has one attribute per option: AllCriteria, AssetType, IndexType, ...). Only
-   * structured options are inlined here; the serialisation of a choice whose
-   * selected option is an enum or a basic type is not covered by the CDM 7 sample
-   * data, so those keep the option name as a key.
-   */
-  private isStructuredChoiceOption(jsonAttributeNode: JsonAttributeNode) {
-    return (
-      !!jsonAttributeNode.definition.attributeOfChoice &&
-      isStructuredType(jsonAttributeNode.definition.type)
-    );
-  }
-
-  /**
-   * The Rune serialisation identifies the selected option of a choice with
-   * `@type` and inlines that option's fields, rather than nesting them under a
-   * key named after the option:
+   * The builder models each option of a choice as a named attribute of it
+   * (CollateralCriteria has AllCriteria, AssetType, CurrencyCodeEnum, ...).
+   * Rune instead writes the choice as one object whose `@type` names the
+   * selected option:
    *
-   *   old: "collateralCriteria": { "AssetType": { "assetType": "Security" } }
-   *   new: "collateralCriteria": { "@type": "cdm.base.staticdata.asset.common.AssetType",
-   *                                "assetType": "Security" }
+   *   data type:              { "@type": "cdm...AssetType", "assetType": "Security" }
+   *   enum or basic type:     { "@type": "CurrencyCodeEnum", "@data": "CHF" }
+   *   choice:                 its own selected option, flattened into this object
+   *   choice with metadata:   { "@type": "cdm...Observable", "@data": { "@type": ... } }
    */
   private buildChoiceOptionNode(
     jsonObject: any,
     jsonAttributeNode: JsonAttributeNode
   ) {
-    const optionType = jsonAttributeNode.definition.type;
+    const { definition } = jsonAttributeNode;
+    const optionType = definition.type;
+
     if (!isStructuredType(optionType)) {
-      throw Error('Choice options inlined with @type must be structured types');
+      // The enum dropdown holds even a single value as a list.
+      const values = Array.isArray(jsonAttributeNode.value)
+        ? jsonAttributeNode.value
+        : [jsonAttributeNode.value];
+      if (values.length > 1) {
+        throw Error(
+          `Choice option ${definition.name} has multiple values when only one is expected`
+        );
+      }
+      jsonObject[RUNE_TYPE_KEY] = definition.name;
+      jsonObject[RUNE_DATA_KEY] = values[0];
+      return;
+    }
+
+    const children = jsonAttributeNode.children ?? [];
+    if (isChoiceType(optionType) && !definition.metaField) {
+      this.exportChildren(children, jsonObject);
+      return;
     }
 
     jsonObject[RUNE_TYPE_KEY] = runeQualifiedTypeName(optionType);
-    this.exportChildren(jsonAttributeNode.children!, jsonObject);
+    if (isChoiceType(optionType)) {
+      jsonObject[RUNE_DATA_KEY] = {};
+      this.exportChildren(children, jsonObject[RUNE_DATA_KEY]);
+    } else {
+      this.exportChildren(children, jsonObject);
+    }
   }
 
   /**
@@ -163,11 +172,17 @@ export class JsonExportService {
       throw Error('Intermediate nodes must have children');
     }
     const child = {};
+    // A metadata attribute of a choice type carries the choice under `@data`.
+    const value =
+      jsonAttributeNode.definition.metaField &&
+      isChoiceType(jsonAttributeNode.definition.type)
+        ? { [RUNE_DATA_KEY]: child }
+        : child;
 
     if (isArray) {
-      jsonObject[definitionName].push(child);
+      jsonObject[definitionName].push(value);
     } else {
-      jsonObject[definitionName] = child;
+      jsonObject[definitionName] = value;
     }
 
     this.exportChildren(jsonAttributeNode.children, child);
