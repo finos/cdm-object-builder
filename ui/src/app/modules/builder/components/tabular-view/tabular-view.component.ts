@@ -8,7 +8,6 @@ import {
   RUNE_DATA_KEY,
   RUNE_TYPE_KEY,
   isRuneMetaKey,
-  isValueOptionJson,
 } from '../../utils/rune-serialisation.util';
 
 interface GridDataItem {
@@ -25,6 +24,15 @@ interface GridData {
 }
 
 const EXCLUDED_NODES = ['meta', 'externalReference', 'globalReference'];
+
+/** True for JSON Rune writes for a selected enum or basic-type choice option. */
+function isValueOptionJson(json: any): boolean {
+  return (
+    typeof json[RUNE_TYPE_KEY] === 'string' &&
+    RUNE_DATA_KEY in json &&
+    !(json[RUNE_DATA_KEY] instanceof Object)
+  );
+}
 
 @Component({
     selector: 'app-tabular-view',

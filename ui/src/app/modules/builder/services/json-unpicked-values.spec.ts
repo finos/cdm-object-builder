@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { IdentityServiceMock } from '../mocks/identity.service.mock';
+import { mockStructuredType } from '../mocks/model-mocks';
 import {
   JsonAttributeNode,
   JsonRootNode,
@@ -37,19 +38,10 @@ describe('Values not picked yet', () => {
     exportService = TestBed.inject(JsonExportService);
   });
 
-  function structuredType(qualifiedName: string): StructuredType {
-    const lastDot = qualifiedName.lastIndexOf('.');
-    return {
-      namespace: qualifiedName.slice(0, lastDot),
-      name: qualifiedName.slice(lastDot + 1),
-      typeCategory: RosettaTypeCategory.StructuredType,
-    };
-  }
-
   async function importDocument(document: any): Promise<JsonRootNode> {
     return (await importService.import(
       document,
-      structuredType(document['@type'])
+      mockStructuredType(document['@type'])
     )) as JsonRootNode;
   }
 
@@ -147,7 +139,7 @@ describe('Values not picked yet', () => {
       typeCategory: RosettaTypeCategory.ChoiceType,
     };
     const root: JsonRootNode = {
-      type: structuredType('test.Root'),
+      type: mockStructuredType('test.Root'),
       children: [
         {
           id: 1,

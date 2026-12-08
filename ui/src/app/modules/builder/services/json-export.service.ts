@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
+import { castArray, isEmpty } from 'lodash-es';
 import {
   JsonAttributeNode,
   JsonRootNode,
+  ModelAttribute,
   ModelType,
 } from '../models/builder.model';
 import { isListBasedBasicType, isMultiCardinality } from '../utils/node.util';
@@ -130,36 +132,50 @@ export class JsonExportService {
     const children = jsonAttributeNode.children ?? [];
 
     switch (choiceOptionKind(definition)) {
-      case ChoiceOptionKind.Value: {
+      case ChoiceOptionKind.Value:
         // The enum dropdown holds even a single value as a list.
-        const value = this.singleValue(
-          Array.isArray(jsonAttributeNode.value)
-            ? jsonAttributeNode.value
-            : [jsonAttributeNode.value]
+        this.writeTypedData(
+          jsonObject,
+          definition,
+          this.singleValue(castArray(jsonAttributeNode.value))
         );
-        if (!isUnpicked(value)) {
-          jsonObject[RUNE_TYPE_KEY] = choiceOptionRuneType(definition);
-          jsonObject[RUNE_DATA_KEY] = value;
-        }
         return;
-      }
       case ChoiceOptionKind.FlattenedChoice:
         this.exportChildren(children, jsonObject, definition.type);
         return;
-      case ChoiceOptionKind.MetaChoice: {
-        const choice = {};
-        this.exportChildren(children, choice, definition.type);
-        if (Object.keys(choice).length > 0) {
-          jsonObject[RUNE_TYPE_KEY] = choiceOptionRuneType(definition);
-          jsonObject[RUNE_DATA_KEY] = choice;
-        }
+      case ChoiceOptionKind.MetaChoice:
+        this.writeTypedData(
+          jsonObject,
+          definition,
+          this.exportStructured(children, definition.type)
+        );
         return;
-      }
       case ChoiceOptionKind.DataType:
         jsonObject[RUNE_TYPE_KEY] = choiceOptionRuneType(definition);
         this.exportChildren(children, jsonObject, definition.type);
         return;
     }
+  }
+
+  /** Writes `{ "@type": ..., "@data": data }`, unless `data` is not picked yet. */
+  private writeTypedData(jsonObject: any, option: ModelAttribute, data: any) {
+    if (!isUnpicked(data)) {
+      jsonObject[RUNE_TYPE_KEY] = choiceOptionRuneType(option);
+      jsonObject[RUNE_DATA_KEY] = data;
+    }
+  }
+
+  /**
+   * The JSON of a structured value, or undefined for a choice with nothing
+   * chosen, which Rune JSON cannot write.
+   */
+  private exportStructured(
+    children: JsonAttributeNode[],
+    type: ModelType
+  ): object | undefined {
+    const value = {};
+    this.exportChildren(children, value, type);
+    return isChoiceType(type) && isEmpty(value) ? undefined : value;
   }
 
   private singleValue(values: any[]): any {
@@ -186,10 +202,11 @@ export class JsonExportService {
       throw Error('Intermediate nodes must have children');
     }
     const { definition } = jsonAttributeNode;
-    const child = {};
-    this.exportChildren(jsonAttributeNode.children, child, definition.type);
-
-    if (isChoiceType(definition.type) && Object.keys(child).length === 0) {
+    const child = this.exportStructured(
+      jsonAttributeNode.children,
+      definition.type
+    );
+    if (!child) {
       return;
     }
     const value = holdsChoiceUnderData(definition)

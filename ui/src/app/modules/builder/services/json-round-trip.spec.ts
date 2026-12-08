@@ -1,10 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { IdentityServiceMock } from '../mocks/identity.service.mock';
+import { mockStructuredType } from '../mocks/model-mocks';
 import {
   JsonAttributeNode,
   JsonRootNode,
-  RosettaTypeCategory,
-  StructuredType,
 } from '../models/builder.model';
 import { isEnumType } from '../utils/type-guards.util';
 import { BuilderApiService } from './builder-api.service';
@@ -38,21 +37,15 @@ describe('Rune JSON round trip', () => {
     exportService = TestBed.inject(JsonExportService);
   });
 
-  function structuredType(qualifiedName: string): StructuredType {
-    const lastDot = qualifiedName.lastIndexOf('.');
-    return {
-      namespace: qualifiedName.slice(0, lastDot),
-      name: qualifiedName.slice(lastDot + 1),
-      typeCategory: RosettaTypeCategory.StructuredType,
-    };
+  async function importDocument(document: any): Promise<JsonRootNode> {
+    return (await importService.import(
+      document,
+      mockStructuredType(document['@type'])
+    )) as JsonRootNode;
   }
 
   async function roundTrip(document: any): Promise<any> {
-    const imported = (await importService.import(
-      document,
-      structuredType(document['@type'])
-    )) as JsonRootNode;
-    return exportService.export(imported, modelVersion);
+    return exportService.export(await importDocument(document), modelVersion);
   }
 
   it('keeps an enum option of a choice as @type and @data (CDM eligible collateral schedule example 3)', async () => {
@@ -117,10 +110,7 @@ describe('Rune JSON round trip', () => {
   });
 
   it('imports enum values as the names the enum dropdown offers', async () => {
-    const imported = (await importService.import(
-      eligibleCollateralScheduleExample3,
-      structuredType(eligibleCollateralScheduleExample3['@type'])
-    )) as JsonRootNode;
+    const imported = await importDocument(eligibleCollateralScheduleExample3);
 
     const enumValuesNotOffered: string[] = [];
     const visit = (nodes: JsonAttributeNode[] = []) => {
@@ -181,10 +171,7 @@ describe('Rune JSON round trip', () => {
   });
 
   it('exports enum values the enum dropdown has turned into lists', async () => {
-    const imported = (await importService.import(
-      eligibleCollateralScheduleExample3,
-      structuredType(eligibleCollateralScheduleExample3['@type'])
-    )) as JsonRootNode;
+    const imported = await importDocument(eligibleCollateralScheduleExample3);
 
     // EnumNodeComponent holds every enum value as a list once it is rendered.
     const listEnumValues = (nodes: JsonAttributeNode[] = []) => {

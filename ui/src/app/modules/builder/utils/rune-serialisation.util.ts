@@ -109,7 +109,7 @@ export function choiceOptionKind(option: ModelAttribute): ChoiceOptionKind {
     return ChoiceOptionKind.Value;
   }
   if (isChoiceType(option.type)) {
-    return option.metaField
+    return holdsChoiceUnderData(option)
       ? ChoiceOptionKind.MetaChoice
       : ChoiceOptionKind.FlattenedChoice;
   }
@@ -118,20 +118,13 @@ export function choiceOptionKind(option: ModelAttribute): ChoiceOptionKind {
 
 /**
  * The `@type` Rune writes for a selected choice option: the option's name for
- * an enum or basic type, its qualified type name otherwise, and none for a
- * flattened choice.
+ * an enum or basic type, its qualified type name otherwise. A flattened choice
+ * writes no `@type` of its own, so this is not asked of one.
  */
-export function choiceOptionRuneType(
-  option: ModelAttribute
-): string | undefined {
-  switch (choiceOptionKind(option)) {
-    case ChoiceOptionKind.Value:
-      return option.name;
-    case ChoiceOptionKind.FlattenedChoice:
-      return undefined;
-    default:
-      return runeQualifiedTypeName(option.type as StructuredType);
-  }
+export function choiceOptionRuneType(option: ModelAttribute): string {
+  return isStructuredType(option.type)
+    ? runeQualifiedTypeName(option.type)
+    : option.name;
 }
 
 /**
@@ -144,22 +137,9 @@ export function holdsChoiceUnderData(attribute: ModelAttribute): boolean {
 
 /**
  * True for a value the user has not picked yet: what an untouched enum
- * dropdown (`[undefined]`) or the + button (`''`) leaves behind. Rune JSON
+ * dropdown (`undefined`) or the + button (`''`) leaves in a slot. Rune JSON
  * cannot say "not picked yet", so such a value is not written.
  */
 export function isUnpicked(value: any): boolean {
-  if (Array.isArray(value)) {
-    return value.every(isUnpicked);
-  }
   return value === undefined || value === null || value === '';
-}
-
-/** True for JSON Rune writes for a selected enum or basic-type choice option. */
-export function isValueOptionJson(json: any): boolean {
-  return (
-    json instanceof Object &&
-    typeof json[RUNE_TYPE_KEY] === 'string' &&
-    RUNE_DATA_KEY in json &&
-    !(json[RUNE_DATA_KEY] instanceof Object)
-  );
 }
