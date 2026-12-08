@@ -65,4 +65,15 @@ describe('TabularViewComponent', () => {
       },
     ],
   };
+
+  it('labels an enum choice option with the option it names', () => {
+    component.cdmJson = {
+      '@type': 'cdm.product.collateral.AnyCriteria',
+      anyCriteria: [{ '@type': 'CurrencyCodeEnum', '@data': 'CHF' }],
+    };
+
+    const names = component.gridData.items.map(item => String(item.name));
+    expect(names).toContain('CurrencyCodeEnum');
+    expect(names).toContain('CHF');
+  });
 });
