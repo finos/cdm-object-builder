@@ -9,15 +9,20 @@ import {
 } from '../models/builder.model';
 import { isListBasedBasicType } from '../utils/node.util';
 import {
+  ChoiceOptionKind,
   LEGACY_VALUE_KEY,
   RUNE_DATA_KEY,
   RUNE_TYPE_KEY,
+  choiceOptionKind,
+  choiceOptionRuneType,
+  enumValueFromJson,
   isRuneMetaKey,
-  runeQualifiedTypeName,
+  isUnpicked,
   unwrapRuneValue,
 } from '../utils/rune-serialisation.util';
 import {
   isChoiceType,
+  isEnumType,
   isJsonAttribute,
   isJsonRootNode,
   isStructuredType,
@@ -80,14 +85,17 @@ export class JsonImportService {
 
     // Without `@type` the document is using the pre-CDM-7 form, where the option
     // is a key named after it and so resolves through the normal attribute lookup.
-    if (isChoiceType(parentNodeType) && sourceJson?.[RUNE_TYPE_KEY]) {
-      await this.generateChildForChoiceOption(
-        parentNode,
-        parentNodeType,
-        sourceJson,
-        attributesForTypes
-      );
-      return;
+    if (isChoiceType(parentNodeType)) {
+      const choiceJson = this.unwrapMetaChoiceValue(parentNode, sourceJson);
+      if (choiceJson?.[RUNE_TYPE_KEY]) {
+        await this.generateChildForChoiceOption(
+          parentNode,
+          parentNodeType,
+          attributesForTypes,
+          choiceJson
+        );
+        return;
+      }
     }
 
     for (const [attributeName, attributeValue] of sourceJsonAttributes) {
@@ -120,41 +128,101 @@ export class JsonImportService {
   }
 
   /**
-   * A choice value names its selected option with `@type` and inlines that
-   * option's fields, so the option has to be resolved before the remaining keys
-   * can be matched against a type's attributes. The builder models each option as
-   * a named attribute of the choice, which is the node inserted here.
+   * A choice value names its selected option with `@type`. The builder models
+   * each option as a named attribute of the choice, so the option, and the
+   * options of any choice it is nested in, are the nodes inserted here.
    */
   private async generateChildForChoiceOption(
     parentNode: JsonNode,
     parentNodeType: StructuredType,
-    sourceJson: any,
-    choiceOptions: ModelAttribute[]
+    choiceOptions: ModelAttribute[],
+    sourceJson: any
   ) {
-    const qualifiedTypeName = sourceJson[RUNE_TYPE_KEY];
+    const runeType = sourceJson[RUNE_TYPE_KEY];
+    const optionPath = await this.findChoiceOptionPath(choiceOptions, runeType);
 
-    const selectedOption = choiceOptions.find(
-      option =>
-        isStructuredType(option.type) &&
-        runeQualifiedTypeName(option.type) === qualifiedTypeName
-    );
-
-    if (!selectedOption) {
+    if (!optionPath) {
       throw Error(
         `Could not find option ${JSON.stringify(
-          qualifiedTypeName
+          runeType
         )} in choice type ${parentNodeType.namespace}.${parentNodeType.name}`
       );
+    }
+
+    let enclosingNode = parentNode;
+    for (const enclosingOption of optionPath.slice(0, -1)) {
+      const enclosingOptionNode: JsonAttributeNode = {
+        definition: enclosingOption,
+        id: this.identityService.getId(),
+      };
+      this.addChildToParent(enclosingNode, enclosingOptionNode);
+      enclosingNode = enclosingOptionNode;
+    }
+
+    const selectedOption = optionPath[optionPath.length - 1];
+    if (choiceOptionKind(selectedOption) === ChoiceOptionKind.Value) {
+      if (sourceJson[RUNE_DATA_KEY] === undefined) {
+        throw Error(
+          `Choice option ${JSON.stringify(runeType)} has no ${RUNE_DATA_KEY}`
+        );
+      }
+      this.generateChildForUnstructuredNode(
+        selectedOption,
+        sourceJson[RUNE_DATA_KEY],
+        enclosingNode
+      );
+      return;
     }
 
     const optionNode: JsonAttributeNode = {
       definition: selectedOption,
       id: this.identityService.getId(),
     };
+    const { [RUNE_TYPE_KEY]: _, ...optionJson } = sourceJson;
+    await this.generateChildrenForNode(optionNode, optionJson);
+    this.addChildToParent(enclosingNode, optionNode);
+  }
 
-    await this.generateChildrenForNode(optionNode, sourceJson);
+  /**
+   * The options from `options` down to the one Rune writes with `runeType`
+   * (see {@link choiceOptionRuneType}), or undefined when there is none. A
+   * flattened choice has no `@type` of its own, so its options are searched.
+   */
+  private async findChoiceOptionPath(
+    options: ModelAttribute[],
+    runeType: string
+  ): Promise<ModelAttribute[] | undefined> {
+    for (const option of options) {
+      if (choiceOptionKind(option) === ChoiceOptionKind.FlattenedChoice) {
+        const nestedOptions = await firstValueFrom(
+          this.builderApiService.getAttributesForType(
+            option.type as StructuredType
+          )
+        );
+        const nestedPath = await this.findChoiceOptionPath(
+          nestedOptions,
+          runeType
+        );
+        if (nestedPath) {
+          return [option, ...nestedPath];
+        }
+      } else if (choiceOptionRuneType(option) === runeType) {
+        return [option];
+      }
+    }
+    return undefined;
+  }
 
-    this.addChildToParent(parentNode, optionNode);
+  /**
+   * The content of a metadata node, under the same key {@link expandValueNode}
+   * unwraps for the attribute loop. A choice with metadata sits there, beside
+   * any `@key` or `@ref`.
+   */
+  private unwrapMetaChoiceValue(node: JsonNode, sourceJson: any): any {
+    const valueKey = Object.keys(sourceJson ?? {}).find(key =>
+      this.expandValueNode(key, node)
+    );
+    return valueKey === undefined ? sourceJson : sourceJson[valueKey];
   }
 
   private generateChildForUnstructuredNode(
@@ -184,10 +252,15 @@ export class JsonImportService {
       }
     }
 
+    const toBuilderValue = (val: any) => {
+      const value = modelAttribute.metaField ? unwrapRuneValue(val) : val;
+      return isEnumType(modelAttribute.type) && !isUnpicked(value)
+        ? enumValueFromJson(modelAttribute.type, value)
+        : value;
+    };
+
     if (isListBasedBasicType(modelAttribute)) {
-      const newValues = attributeValues.map(val =>
-        modelAttribute.metaField ? unwrapRuneValue(val) : val
-      );
+      const newValues = attributeValues.map(toBuilderValue);
 
       const newJsonAttribute: JsonAttributeNode = {
         definition: modelAttribute,
@@ -199,7 +272,7 @@ export class JsonImportService {
       for (const val of attributeValues) {
         const newJsonAttribute: JsonAttributeNode = {
           definition: modelAttribute,
-          value: modelAttribute.metaField ? unwrapRuneValue(val) : val,
+          value: toBuilderValue(val),
           id: this.identityService.getId(),
         };
         newJsonAttributes.push(newJsonAttribute);

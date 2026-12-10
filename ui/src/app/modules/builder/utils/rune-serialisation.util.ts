@@ -1,4 +1,9 @@
-import { StructuredType } from '../models/builder.model';
+import {
+  EnumType,
+  ModelAttribute,
+  StructuredType,
+} from '../models/builder.model';
+import { isChoiceType, isStructuredType } from './type-guards.util';
 
 /**
  * Key conventions of the Rune JSON serialisation that CDM 7 emits.
@@ -9,7 +14,8 @@ import { StructuredType } from '../models/builder.model';
  *   "personId": [ { "value": { "identifier": { "value": "jdoe" } } } ]
  *
  * It is now carried on `@`-prefixed keys sitting next to the data itself, and
- * structured attributes are no longer wrapped at all:
+ * structured attributes are no longer wrapped, except a value of a choice type
+ * with metadata, which sits under `@data` (see {@link holdsChoiceUnderData}):
  *
  *   "name": { "@data": "Acme Corp", "@scheme": "http://..." }
  *   "personId": [ { "identifier": { "@data": "jdoe" } } ]
@@ -60,4 +66,80 @@ export function unwrapRuneValue(value: any): any {
     return value[LEGACY_VALUE_KEY];
   }
   return value;
+}
+
+/**
+ * The builder holds an enum value as the name Rune writes for it: its
+ * `displayName` (`EUR-EURIBOR`), or its Rune name when it has none (`Security`).
+ * Rune also reads the Java constant (`SECURITY`), so this does too, checking
+ * display names first: one enum value's constant can be another's display name
+ * (CollateralEquityIndexEnum `OBX`).
+ */
+export function enumValueFromJson(type: EnumType, jsonValue: any): string {
+  const value =
+    type.values.find(v => v.displayName === jsonValue) ??
+    type.values.find(v => v.name === jsonValue);
+  if (!value) {
+    throw Error(
+      `${JSON.stringify(jsonValue)} is not a value of enum ${type.name}`
+    );
+  }
+  return value.displayName;
+}
+
+/**
+ * How Rune writes the selected option of a choice. The builder models each
+ * option as a named attribute of the choice; Rune writes the choice as one
+ * object whose `@type` names the option:
+ *
+ *   DataType:         { "@type": "cdm...AssetType", "assetType": "Security" }
+ *   Value:            { "@type": "CurrencyCodeEnum", "@data": "CHF" }  (enum or basic type)
+ *   FlattenedChoice:  no `@type` of its own; its selected option is written in its place
+ *   MetaChoice:       { "@type": "cdm...Observable", "@data": { "@type": ... } }
+ */
+export enum ChoiceOptionKind {
+  DataType = 'DataType',
+  Value = 'Value',
+  FlattenedChoice = 'FlattenedChoice',
+  MetaChoice = 'MetaChoice',
+}
+
+export function choiceOptionKind(option: ModelAttribute): ChoiceOptionKind {
+  if (!isStructuredType(option.type)) {
+    return ChoiceOptionKind.Value;
+  }
+  if (isChoiceType(option.type)) {
+    return holdsChoiceUnderData(option)
+      ? ChoiceOptionKind.MetaChoice
+      : ChoiceOptionKind.FlattenedChoice;
+  }
+  return ChoiceOptionKind.DataType;
+}
+
+/**
+ * The `@type` Rune writes for a selected choice option: the option's name for
+ * an enum or basic type, its qualified type name otherwise. A flattened choice
+ * writes no `@type` of its own, so this is not asked of one.
+ */
+export function choiceOptionRuneType(option: ModelAttribute): string {
+  return isStructuredType(option.type)
+    ? runeQualifiedTypeName(option.type)
+    : option.name;
+}
+
+/**
+ * True for an attribute or choice option whose value Rune writes under `@data`
+ * because it is a choice with metadata: `"observable": { "@data": { "@type": ... } }`.
+ */
+export function holdsChoiceUnderData(attribute: ModelAttribute): boolean {
+  return !!attribute.metaField && isChoiceType(attribute.type);
+}
+
+/**
+ * True for a value the user has not picked yet: what an untouched enum
+ * dropdown (`undefined`) or the + button (`''`) leaves in a slot. Rune JSON
+ * cannot say "not picked yet", so such a value is not written.
+ */
+export function isUnpicked(value: any): boolean {
+  return value === undefined || value === null || value === '';
 }

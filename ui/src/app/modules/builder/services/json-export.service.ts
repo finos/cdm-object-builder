@@ -1,15 +1,26 @@
 import { Injectable } from '@angular/core';
-import { JsonAttributeNode, JsonRootNode } from '../models/builder.model';
+import { castArray, isEmpty } from 'lodash-es';
+import {
+  JsonAttributeNode,
+  JsonRootNode,
+  ModelAttribute,
+  ModelType,
+} from '../models/builder.model';
 import { isListBasedBasicType, isMultiCardinality } from '../utils/node.util';
 import {
+  ChoiceOptionKind,
   RUNE_DATA_KEY,
   RUNE_MODEL_KEY,
   RUNE_TYPE_KEY,
   RUNE_VERSION_KEY,
+  choiceOptionKind,
+  choiceOptionRuneType,
+  holdsChoiceUnderData,
+  isUnpicked,
   runeModelName,
   runeQualifiedTypeName,
 } from '../utils/rune-serialisation.util';
-import { isStructuredType } from '../utils/type-guards.util';
+import { isChoiceType, isStructuredType } from '../utils/type-guards.util';
 
 @Injectable({
   providedIn: 'root',
@@ -32,15 +43,26 @@ export class JsonExportService {
       jsonObject[RUNE_VERSION_KEY] = modelVersion;
     }
 
-    this.exportChildren(jsonRootNode.children, jsonObject);
+    this.exportChildren(jsonRootNode.children, jsonObject, jsonRootNode.type);
     return jsonObject;
   }
 
+  /**
+   * The children of a choice are its options, which are recognised by their
+   * parent rather than by `attributeOfChoice`: the model generator does not set
+   * that on a basic-type option.
+   */
   private exportChildren(
     jsonAttributeNodes: JsonAttributeNode[],
-    jsonObject: any
+    jsonObject: any,
+    parentType: ModelType
   ) {
     jsonAttributeNodes.forEach((jsonAttributeNode) => {
+      if (isChoiceType(parentType)) {
+        this.buildChoiceOptionNode(jsonObject, jsonAttributeNode);
+        return;
+      }
+
       const definitionName = jsonAttributeNode.definition.name;
       const isMeta = jsonAttributeNode.definition.metaField || false;
       let isArray = false;
@@ -53,11 +75,6 @@ export class JsonExportService {
       }
 
       if (
-        this.isStructuredChoiceOption(jsonAttributeNode) &&
-        jsonAttributeNode.children
-      ) {
-        this.buildChoiceOptionNode(jsonObject, jsonAttributeNode);
-      } else if (
         isStructuredType(jsonAttributeNode.definition.type) &&
         jsonAttributeNode.children
       ) {
@@ -92,17 +109,11 @@ export class JsonExportService {
         return isMeta ? { [RUNE_DATA_KEY]: val } : val;
       });
 
-      const fieldIsMultiCardinality = isMultiCardinality(
+      jsonObject[definitionName] = isMultiCardinality(
         jsonAttributeNode.definition
-      );
-
-      if (!fieldIsMultiCardinality && newValues.length > 1) {
-        throw Error('Single cardinality field has multiple values');
-      }
-
-      jsonObject[definitionName] = fieldIsMultiCardinality
+      )
         ? newValues
-        : newValues[0];
+        : this.singleValue(newValues);
     } else {
       const newValue = isMeta
         ? { [RUNE_DATA_KEY]: jsonAttributeNode.value }
@@ -112,46 +123,74 @@ export class JsonExportService {
     }
   }
 
-  /**
-   * A choice option the builder models as a named attribute (CollateralCriteria
-   * has one attribute per option: AllCriteria, AssetType, IndexType, ...). Only
-   * structured options are inlined here; the serialisation of a choice whose
-   * selected option is an enum or a basic type is not covered by the CDM 7 sample
-   * data, so those keep the option name as a key.
-   */
-  private isStructuredChoiceOption(jsonAttributeNode: JsonAttributeNode) {
-    return (
-      !!jsonAttributeNode.definition.attributeOfChoice &&
-      isStructuredType(jsonAttributeNode.definition.type)
-    );
-  }
-
-  /**
-   * The Rune serialisation identifies the selected option of a choice with
-   * `@type` and inlines that option's fields, rather than nesting them under a
-   * key named after the option:
-   *
-   *   old: "collateralCriteria": { "AssetType": { "assetType": "Security" } }
-   *   new: "collateralCriteria": { "@type": "cdm.base.staticdata.asset.common.AssetType",
-   *                                "assetType": "Security" }
-   */
+  /** Writes the selected option of a choice as {@link ChoiceOptionKind} describes. */
   private buildChoiceOptionNode(
     jsonObject: any,
     jsonAttributeNode: JsonAttributeNode
   ) {
-    const optionType = jsonAttributeNode.definition.type;
-    if (!isStructuredType(optionType)) {
-      throw Error('Choice options inlined with @type must be structured types');
-    }
+    const { definition } = jsonAttributeNode;
+    const children = jsonAttributeNode.children ?? [];
 
-    jsonObject[RUNE_TYPE_KEY] = runeQualifiedTypeName(optionType);
-    this.exportChildren(jsonAttributeNode.children!, jsonObject);
+    switch (choiceOptionKind(definition)) {
+      case ChoiceOptionKind.Value:
+        // The enum dropdown holds even a single value as a list.
+        this.writeTypedData(
+          jsonObject,
+          definition,
+          this.singleValue(castArray(jsonAttributeNode.value))
+        );
+        return;
+      case ChoiceOptionKind.FlattenedChoice:
+        this.exportChildren(children, jsonObject, definition.type);
+        return;
+      case ChoiceOptionKind.MetaChoice:
+        this.writeTypedData(
+          jsonObject,
+          definition,
+          this.exportStructured(children, definition.type)
+        );
+        return;
+      case ChoiceOptionKind.DataType:
+        jsonObject[RUNE_TYPE_KEY] = choiceOptionRuneType(definition);
+        this.exportChildren(children, jsonObject, definition.type);
+        return;
+    }
+  }
+
+  /** Writes `{ "@type": ..., "@data": data }`, unless `data` is not picked yet. */
+  private writeTypedData(jsonObject: any, option: ModelAttribute, data: any) {
+    if (!isUnpicked(data)) {
+      jsonObject[RUNE_TYPE_KEY] = choiceOptionRuneType(option);
+      jsonObject[RUNE_DATA_KEY] = data;
+    }
+  }
+
+  /**
+   * The JSON of a structured value, or undefined for a choice with nothing
+   * chosen, which Rune JSON cannot write.
+   */
+  private exportStructured(
+    children: JsonAttributeNode[],
+    type: ModelType
+  ): object | undefined {
+    const value = {};
+    this.exportChildren(children, value, type);
+    return isChoiceType(type) && isEmpty(value) ? undefined : value;
+  }
+
+  private singleValue(values: any[]): any {
+    if (values.length > 1) {
+      throw Error('Single cardinality field has multiple values');
+    }
+    return values[0];
   }
 
   /**
    * Structured attributes carry no wrapper in the Rune serialisation, whether or
    * not they are annotated with metadata — any `@key`/`@ref` sits alongside the
-   * attribute's own fields rather than around them.
+   * attribute's own fields rather than around them. The exception is a choice
+   * with metadata, which sits under `@data`. A choice with nothing chosen cannot
+   * be written at all, so it is left out.
    */
   private buildIntermediateNode(
     isArray: boolean,
@@ -162,14 +201,22 @@ export class JsonExportService {
     if (!jsonAttributeNode.children) {
       throw Error('Intermediate nodes must have children');
     }
-    const child = {};
+    const { definition } = jsonAttributeNode;
+    const child = this.exportStructured(
+      jsonAttributeNode.children,
+      definition.type
+    );
+    if (!child) {
+      return;
+    }
+    const value = holdsChoiceUnderData(definition)
+      ? { [RUNE_DATA_KEY]: child }
+      : child;
 
     if (isArray) {
-      jsonObject[definitionName].push(child);
+      jsonObject[definitionName].push(value);
     } else {
-      jsonObject[definitionName] = child;
+      jsonObject[definitionName] = value;
     }
-
-    this.exportChildren(jsonAttributeNode.children, child);
   }
 }

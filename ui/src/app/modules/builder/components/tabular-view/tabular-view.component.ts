@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import {
   RUNE_DATA_KEY,
+  RUNE_TYPE_KEY,
   isRuneMetaKey,
 } from '../../utils/rune-serialisation.util';
 
@@ -23,6 +24,15 @@ interface GridData {
 }
 
 const EXCLUDED_NODES = ['meta', 'externalReference', 'globalReference'];
+
+/** True for JSON Rune writes for a selected enum or basic-type choice option. */
+function isValueOptionJson(json: any): boolean {
+  return (
+    typeof json[RUNE_TYPE_KEY] === 'string' &&
+    RUNE_DATA_KEY in json &&
+    !(json[RUNE_DATA_KEY] instanceof Object)
+  );
+}
 
 @Component({
     selector: 'app-tabular-view',
@@ -49,7 +59,8 @@ export class TabularViewComponent implements OnInit {
    * the grid is laid out: `@data` collapses to the value it wraps (otherwise every
    * metadata-annotated attribute would render an extra `@data` column) and the
    * remaining `@`-prefixed keys — the `@model`/`@type`/`@version` envelope,
-   * `@scheme`, `@key`, `@ref` — are dropped.
+   * `@scheme`, `@key`, `@ref` — are dropped. An enum or basic-type option of a
+   * choice keeps its `@type`, the option's name, as the label of its value.
    */
   private stripRuneMetadata(jsonStructure: any): any {
     if (Array.isArray(jsonStructure)) {
@@ -58,6 +69,10 @@ export class TabularViewComponent implements OnInit {
 
     if (!(jsonStructure instanceof Object)) {
       return jsonStructure;
+    }
+
+    if (isValueOptionJson(jsonStructure)) {
+      return { [jsonStructure[RUNE_TYPE_KEY]]: jsonStructure[RUNE_DATA_KEY] };
     }
 
     if (RUNE_DATA_KEY in jsonStructure) {

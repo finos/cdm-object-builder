@@ -5,7 +5,7 @@
         <mat-select [(value)]="values[i]">
           <mat-option
             *ngFor="let enumValue of enumType.values"
-            [value]="enumValue.name"
+            [value]="enumValue.displayName"
             >{{ enumValue.displayName }}</mat-option
           >
         </mat-select>
