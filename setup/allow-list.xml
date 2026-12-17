@@ -21,16 +21,4 @@
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.emf/org\.eclipse\.emf\.mwe\.core@1\.22\.0$</packageUrl>
         <cve>CVE-2026-103383</cve>
     </suppress>
-    <suppress until="2026-12-15Z">
-        <notes><![CDATA[
-        No fix yet: OSS Index flags jackson-databind 2.22.4 for CVE-2026-142546 (CVSS 8.7),
-        "Jackson Databind - Re-buffering Denial of Service" (CWE-770). As of 2026-12-08 neither
-        OSV.dev nor the GitHub Advisory Database lists this CVE or a fixed version, and the latest
-        Jackson, 2.23.0, is flagged too. Expires 2026-12-15, so the scan fails again and the
-        finding is re-checked for an upstream fix. Pinned to 2.22.4, so any other version is
-        scanned again.
-        ]]></notes>
-        <packageUrl regex="true">^pkg:maven/com\.fasterxml\.jackson\.core/jackson-databind@2\.22\.4$</packageUrl>
-        <cve>CVE-2026-142546</cve>
-    </suppress>
 </suppressions>
