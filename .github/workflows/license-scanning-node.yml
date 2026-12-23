@@ -9,6 +9,9 @@ on:
       - '**/package.json'
       - '.github/workflows/license-scanning-node.yml'
 
+permissions:
+  contents: read
+
 jobs:
   scan:
     runs-on: ubuntu-latest
